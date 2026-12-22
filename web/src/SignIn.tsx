@@ -451,7 +451,7 @@ export function SignIn({ mode, minPasswordLength, onDone }: Props) {
         {mode === "login" && (
           <button
             type="button"
-            className="mx-auto block text-sm text-muted-foreground underline-offset-4 hover:underline"
+            className="mx-auto block min-h-11 text-sm text-muted-foreground underline-offset-4 hover:underline md:min-h-0"
             onClick={() => {
               setFormError("");
               setErrors({});

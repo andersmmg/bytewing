@@ -211,7 +211,7 @@ function NavArrow({ side, onClick }: { side: 'left' | 'right'; onClick: () => vo
         e.stopPropagation()
         onClick()
       }}
-      className={`absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white outline-none hover:bg-white/20 focus-visible:bg-white/20 ${
+      className={`absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full md:size-10 bg-white/10 text-white outline-none hover:bg-white/20 focus-visible:bg-white/20 ${
         side === 'left' ? 'left-3' : 'right-3'
       }`}
     >

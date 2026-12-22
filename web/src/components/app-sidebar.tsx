@@ -36,6 +36,8 @@ type Props = {
   create: CreateActions
   canCreate: boolean
   version: string
+  mobileOpen: boolean
+  onNavigate: () => void
   onHome: () => void
   onTrash: () => void
   onShared: () => void
@@ -50,7 +52,7 @@ type Props = {
  * Sidebar is the app's fixed left column: identity, the "New" action,
  * navigation, and the storage gauge that tells you when to stop uploading.
  */
-export const Sidebar = memo(function Sidebar({ user, space, section, create, canCreate, version, onHome, onTrash, onShared, onSharedWithMe, onMembers, onActivity, onSettings, onSignOut }: Props) {
+export const Sidebar = memo(function Sidebar({ user, space, section, create, canCreate, version, mobileOpen, onNavigate, onHome, onTrash, onShared, onSharedWithMe, onMembers, onActivity, onSettings, onSignOut }: Props) {
   const inFiles = section === 'files'
   // Admins are shown the whole instance
   const gauge = storageGauge(space, user.is_admin)
@@ -59,7 +61,13 @@ export const Sidebar = memo(function Sidebar({ user, space, section, create, can
     // Duotone icons live only here, in the sidebar; the rest of the app uses
     // Phosphor's default regular weight.
     <IconContext.Provider value={{ weight: 'duotone' }}>
-    <aside className="flex w-60 shrink-0 flex-col border-r bg-card/40">
+    <aside
+      className={`fixed inset-y-0 left-0 z-40 flex w-60 max-w-[85vw] shrink-0 flex-col overflow-y-auto border-r bg-card shadow-xl transition-transform duration-200 md:static md:z-auto md:visible md:translate-x-0 md:overflow-visible md:bg-card/40 md:shadow-none md:transition-none ${
+        mobileOpen
+          ? "max-md:visible max-md:translate-x-0"
+          : "max-md:invisible max-md:-translate-x-full"
+      }`}
+    >
       <div className="flex h-14 items-center gap-2 px-5">
         <span
           aria-hidden="true"
@@ -79,7 +87,10 @@ export const Sidebar = memo(function Sidebar({ user, space, section, create, can
         <Button
           variant={section === 'files' ? 'secondary' : 'ghost'}
           className="justify-start gap-2"
-          onClick={onHome}
+          onClick={() => {
+            onHome()
+            onNavigate()
+          }}
         >
           <HouseIcon />
           My files
@@ -88,7 +99,10 @@ export const Sidebar = memo(function Sidebar({ user, space, section, create, can
           <Button
             variant={section === 'shared-with-me' ? 'secondary' : 'ghost'}
             className="justify-start gap-2"
-            onClick={onSharedWithMe}
+            onClick={() => {
+              onSharedWithMe()
+              onNavigate()
+            }}
           >
             <TrayArrowDownIcon />
             Shared with me
@@ -97,7 +111,10 @@ export const Sidebar = memo(function Sidebar({ user, space, section, create, can
         <Button
           variant={section === 'shared' ? 'secondary' : 'ghost'}
           className="justify-start gap-2"
-          onClick={onShared}
+          onClick={() => {
+            onShared()
+            onNavigate()
+          }}
         >
           <ShareNetworkIcon />
           Shares
@@ -105,7 +122,10 @@ export const Sidebar = memo(function Sidebar({ user, space, section, create, can
         <Button
           variant={section === 'trash' ? 'secondary' : 'ghost'}
           className="justify-start gap-2"
-          onClick={onTrash}
+          onClick={() => {
+            onTrash()
+            onNavigate()
+          }}
         >
           <TrashIcon />
           Trash
@@ -114,7 +134,10 @@ export const Sidebar = memo(function Sidebar({ user, space, section, create, can
           <Button
             variant={section === 'members' ? 'secondary' : 'ghost'}
             className="justify-start gap-2"
-            onClick={onMembers}
+            onClick={() => {
+              onMembers()
+              onNavigate()
+            }}
           >
             <UsersThreeIcon />
             Members
@@ -197,7 +220,12 @@ export const Sidebar = memo(function Sidebar({ user, space, section, create, can
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={onSignOut}>
+              <DropdownMenuItem
+                onSelect={() => {
+                  onNavigate()
+                  onSignOut()
+                }}
+              >
                 <SignOutIcon />
                 Log out
               </DropdownMenuItem>
