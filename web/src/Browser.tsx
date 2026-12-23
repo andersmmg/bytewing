@@ -10,6 +10,7 @@ import {
   CopyIcon,
   DownloadIcon,
   DownloadSimpleIcon,
+  DotsThreeIcon,
   EyeIcon,
   FileZipIcon,
   FingerprintIcon,
@@ -43,6 +44,7 @@ import {
   useState,
   type DragEvent,
   type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -309,6 +311,7 @@ type RowContext = {
   tileSize: GridSize;
   renamingPath: string | null;
   focusEntry: (path: string | null) => void;
+  hasSelection: boolean;
 };
 
 const AUTO_REFRESH_MS = 30_000;
@@ -417,6 +420,7 @@ export function Browser({
     setFocusSeq((n) => n + 1);
   }, []);
   const [screen, setScreen] = useState<Screen>(() => initialLocation.screen);
+  const [navOpen, setNavOpen] = useState(false);
   const [preview, setPreview] = useState<Entry | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -632,6 +636,15 @@ export function Browser({
   useEffect(() => {
     void refreshSpace();
   }, [refreshSpace]);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
 
   // Load the caller's permissions for the folder being browsed. Admins hold
   // everything, so they skip the round trip entirely.
@@ -887,10 +900,22 @@ export function Browser({
 
   const createActions = useMemo<CreateActions>(
     () => ({
-      newFolder: () => setDialog({ kind: "new-folder" }),
-      importFiles: () => fileInput.current?.click(),
-      importFolder: () => dirInput.current?.click(),
-      fetchUrl: () => setDialog({ kind: "fetch-url" }),
+      newFolder: () => {
+        setNavOpen(false);
+        setDialog({ kind: "new-folder" });
+      },
+      importFiles: () => {
+        setNavOpen(false);
+        fileInput.current?.click();
+      },
+      importFolder: () => {
+        setNavOpen(false);
+        dirInput.current?.click();
+      },
+      fetchUrl: () => {
+        setNavOpen(false);
+        setDialog({ kind: "fetch-url" });
+      },
       canFetchUrl: urlFetch,
     }),
     [urlFetch],
@@ -1703,6 +1728,7 @@ export function Browser({
       tileSize: GRID_SIZES[gridSize]!,
       renamingPath: renaming,
       focusEntry,
+      hasSelection: selected.length > 0,
     }),
     [
       perms,
@@ -1714,6 +1740,7 @@ export function Browser({
       gridSize,
       renaming,
       focusEntry,
+      selected.length,
     ],
   );
 
@@ -1826,12 +1853,21 @@ export function Browser({
 
   return (
     <div className="flex h-dvh bg-background">
+      {navOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+          aria-hidden
+          onClick={() => setNavOpen(false)}
+        />
+      )}
       <Sidebar
         user={user}
         space={space}
         section={screen}
         create={createActions}
         canCreate={canCreateHere}
+        mobileOpen={navOpen}
+        onNavigate={() => setNavOpen(false)}
         onHome={goHome}
         onTrash={goTrash}
         onShared={goShared}
@@ -1843,6 +1879,21 @@ export function Browser({
         version={version}
       />
 
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="flex h-12 shrink-0 items-center gap-1 border-b bg-card/40 px-2 md:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Open navigation"
+            onClick={() => setNavOpen(true)}
+          >
+            <ListIcon />
+          </Button>
+          <span className="font-display text-lg font-semibold tracking-tight">
+            ByteWing
+          </span>
+        </header>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {screen === "trash" ? (
         <TrashScreen onChanged={refreshSpace} />
       ) : screen === "shared" ? (
@@ -1905,7 +1956,7 @@ export function Browser({
           }}
         >
           {selected.length > 0 ? (
-            <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-accent/40 px-4">
+            <header className="flex h-14 shrink-0 flex-nowrap items-center gap-1.5 overflow-hidden border-b bg-accent/40 px-2 md:gap-2 md:px-4">
               <Button
                 variant="ghost"
                 size="icon"
@@ -1914,14 +1965,17 @@ export function Browser({
               >
                 <XIcon />
               </Button>
-              <span className="text-sm font-medium">
+              <span className="min-w-0 truncate text-sm font-medium whitespace-nowrap">
                 {selected.length} selected
               </span>
-              <div className="ml-auto flex items-center gap-1">
+              <div className="ml-auto flex shrink-0 items-center gap-1">
                 {perms.read && (
                   <Button
                     variant="ghost"
                     size="sm"
+                    className="sel-action"
+                    aria-label="Download"
+                    title="Download"
                     onClick={() => {
                       // A lone file downloads directly; anything else — several
                       // items, or a folder — is streamed as a zip.
@@ -1930,63 +1984,74 @@ export function Browser({
                     }}
                   >
                     <DownloadIcon />
-                    Download
+                    <span className="sel-action-label">Download</span>
                   </Button>
                 )}
                 {onlyOne && one && one.write && one.delete && (
                   <Button
                     variant="ghost"
                     size="sm"
+                    className="sel-action"
+                    aria-label="Rename"
+                    title="Rename"
                     onClick={() => actions.rename(onlyOne)}
                   >
                     <PencilSimpleIcon />
-                    Rename
+                    <span className="sel-action-label">Rename</span>
                   </Button>
                 )}
                 {perms.read && (
                   <Button
                     variant="ghost"
                     size="sm"
+                    className="sel-action"
+                    aria-label="Copy"
+                    title="Copy"
                     onClick={() => {
                       setClipboard({ mode: "copy", entries: selected });
                       clearSelection();
                     }}
                   >
                     <CopyIcon />
-                    Copy
+                    <span className="sel-action-label">Copy</span>
                   </Button>
                 )}
                 {everySelected && (
                   <Button
                     variant="ghost"
                     size="sm"
+                    className="sel-action"
+                    aria-label="Move"
+                    title="Move"
                     onClick={() => {
                       setClipboard({ mode: "cut", entries: selected });
                       clearSelection();
                     }}
                   >
                     <ScissorsIcon />
-                    Move
+                    <span className="sel-action-label">Move</span>
                   </Button>
                 )}
                 {everySelected && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-destructive hover:text-destructive"
+                    className="sel-action text-destructive hover:text-destructive"
+                    aria-label="Delete"
+                    title="Delete"
                     onClick={() =>
                       setDialog({ kind: "delete", entries: selected })
                     }
                   >
                     <TrashIcon />
-                    Delete
+                    <span className="sel-action-label">Delete</span>
                   </Button>
                 )}
               </div>
             </header>
           ) : (
-            <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
-              <div className="relative w-full max-w-md">
+            <header className="flex h-14 shrink-0 flex-nowrap items-center gap-2 border-b px-4 md:gap-3">
+              <div className="relative min-w-0 max-w-md flex-1">
                 {searching ? (
                   <CircleNotchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
                 ) : (
@@ -2000,27 +2065,27 @@ export function Browser({
                       ? "Search all files…"
                       : "Search from this folder…"
                   }
-                  className="pl-9 pr-9"
+                  className="files-search pl-9 pr-11 md:pr-9"
                 />
                 {query && (
                   <button
                     type="button"
                     aria-label="Clear search"
                     onClick={() => setQuery("")}
-                    className="absolute right-2 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground"
+                    className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground md:right-2 md:size-6"
                   >
                     <XIcon className="size-4" />
                   </button>
                 )}
               </div>
 
-              <div className="ml-auto flex items-center gap-2">
+              <div className="ml-auto flex flex-wrap items-center gap-2 md:flex-nowrap">
                 {clipboard && canCreateHere && (
                   <button
                     type="button"
                     onClick={() => void doPaste()}
                     title={`Paste ${clipboard.entries.length} item${clipboard.entries.length > 1 ? "s" : ""} here`}
-                    className="flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 text-sm text-primary hover:bg-primary/15"
+                    className="flex min-h-11 items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 text-sm text-primary hover:bg-primary/15 md:min-h-0"
                   >
                     <ClipboardTextIcon className="size-4" />
                     Paste ({clipboard.entries.length})
@@ -2031,7 +2096,7 @@ export function Browser({
                     type="button"
                     onClick={() => void doPasteRef()}
                     title="Paste a link to the copied item — a pointer back to the original, not a copy of it"
-                    className="flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 text-sm text-primary hover:bg-primary/15"
+                    className="flex min-h-11 items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 text-sm text-primary hover:bg-primary/15 md:min-h-0"
                   >
                     <LinkIcon className="size-4" />
                     Paste link
@@ -2040,7 +2105,7 @@ export function Browser({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="size-8"
+                  className="files-control files-icon-control size-8"
                   aria-label="Refresh listing"
                   title="Refresh"
                   disabled={refreshing}
@@ -2093,7 +2158,19 @@ export function Browser({
               if (!open) setMenuTarget(undefined);
             }}
           >
-            <ContextMenuTrigger asChild onContextMenu={onBrowseContextMenu}>
+            <ContextMenuTrigger
+              asChild
+              onContextMenu={(e) => {
+                // On touch a long press selects rows; it must not open a menu.
+                // Only the "…" button opens the entry menu, and it flags its
+                // synthetic contextmenu event.
+                if (isCoarsePointer() && !openingFromButton) {
+                  e.preventDefault();
+                  return;
+                }
+                onBrowseContextMenu(e);
+              }}
+            >
               {browseArea}
             </ContextMenuTrigger>
             {menuTarget ? (
@@ -2146,6 +2223,8 @@ export function Browser({
           </div>
         </div>
       )}
+        </div>
+      </div>
 
       <input
         ref={fileInput}
@@ -2434,13 +2513,13 @@ function ViewToggle({
     { value: "grid", label: "Icons", icon: <SquaresFourIcon /> },
   ];
   return (
-    <div className="flex items-center gap-1 rounded-md border p-0.5">
+    <div className="files-view-toggle flex items-center gap-1 rounded-md border p-0.5">
       {options.map((o) => (
         <Button
           key={o.value}
           variant={view === o.value ? "secondary" : "ghost"}
           size="icon"
-          className="size-7"
+          className="files-control size-7"
           aria-label={`${o.label} view`}
           aria-pressed={view === o.value}
           onClick={() => onChange(o.value)}
@@ -2474,7 +2553,7 @@ function DisplayOptions({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2">
+        <Button variant="outline" size="sm" className="files-control files-options-control gap-2">
           <SlidersHorizontalIcon />
           <span className="hidden sm:inline">Options</span>
         </Button>
@@ -2585,7 +2664,7 @@ function Breadcrumb({
   return (
     <nav
       aria-label="Location"
-      className="inline-flex items-center gap-0.5 ml-3 mr-auto my-1.5"
+      className="my-1.5 ml-3 mr-auto inline-flex items-center gap-0.5 max-md:max-w-[calc(100%-1.5rem)] max-md:flex-wrap"
       onContextMenu={(e) => {
         // exempt from the browse area's context menu
         e.preventDefault();
@@ -2857,8 +2936,87 @@ type ListProps = {
 };
 
 // One grid template shared by the column header and every row so they line up.
+// On narrow screens only the icon, name and actions are shown.
 const listGrid =
-  "grid grid-cols-[1.5rem_1fr_6rem_9rem_5rem] items-center gap-3";
+  "grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[1.5rem_1fr_6rem_9rem_5rem]";
+
+function isCoarsePointer() {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(hover: none) and (pointer: coarse)").matches
+  );
+}
+
+let openingFromButton = false;
+
+function openContextMenuAt(button: HTMLElement) {
+  const row = button.closest<HTMLElement>("[data-entry-path]");
+  if (!row) return;
+  const r = button.getBoundingClientRect();
+  openingFromButton = true;
+  try {
+    row.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: r.left + r.width / 2,
+        clientY: r.top + r.height / 2,
+      }),
+    );
+  } finally {
+    openingFromButton = false;
+  }
+}
+
+const LONG_PRESS_MS = 500;
+
+function useTouchSelect(entry: Entry, ctx: RowContext, selecting: boolean) {
+  const timer = useRef<number | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const fired = useRef(false);
+  const cancel = useCallback(() => {
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+    start.current = null;
+  }, []);
+  useEffect(() => cancel, [cancel]);
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!isCoarsePointer() || e.pointerType !== "touch" || e.button !== 0) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (target?.closest('[data-slot="button"], input, textarea, select, a')) return;
+    fired.current = false;
+    start.current = { x: e.clientX, y: e.clientY };
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      start.current = null;
+      fired.current = true;
+      ctx.actions.current.select(entry, "toggle");
+    }, LONG_PRESS_MS);
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!start.current) return;
+    const dx = e.clientX - start.current.x;
+    const dy = e.clientY - start.current.y;
+    if (dx * dx + dy * dy > 100) cancel();
+  };
+  const onPointerUp = () => cancel();
+  const onPointerCancel = () => cancel();
+  const onClick = (e: MouseEvent) => {
+    if (!isCoarsePointer()) {
+      ctx.actions.current.select(entry, intentOf(e));
+      return;
+    }
+    if (fired.current) {
+      fired.current = false;
+      return;
+    }
+    if (selecting) ctx.actions.current.select(entry, "toggle");
+    else ctx.actions.current.open(entry);
+  };
+  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClick };
+}
 
 const CUT_CLASSES =
   "opacity-60 outline-dashed outline-1 -outline-offset-1 outline-muted-foreground/70";
@@ -2950,7 +3108,7 @@ function ListView({
       }}
     >
       <div
-        className={`${listGrid} sticky top-0 z-10 border-b bg-background px-4 py-2 text-xs font-medium text-muted-foreground`}
+        className={`${listGrid} sticky top-0 z-10 border-b bg-background px-4 py-1 text-xs font-medium text-muted-foreground md:py-2`}
       >
         <span />
         <SortHeader
@@ -2959,21 +3117,25 @@ function ListView({
           dir={sort.dir}
           onClick={() => onSort("name")}
         />
-        <SortHeader
-          label="Size"
-          active={sort.key === "size"}
-          dir={sort.dir}
-          onClick={() => onSort("size")}
-          align="right"
-        />
-        <SortHeader
-          label="Last modified"
-          active={sort.key === "modified"}
-          dir={sort.dir}
-          onClick={() => onSort("modified")}
-          align="right"
-        />
-        <span />
+        <span className="hidden md:block">
+          <SortHeader
+            label="Size"
+            active={sort.key === "size"}
+            dir={sort.dir}
+            onClick={() => onSort("size")}
+            align="right"
+          />
+        </span>
+        <span className="hidden md:block">
+          <SortHeader
+            label="Last modified"
+            active={sort.key === "modified"}
+            dir={sort.dir}
+            onClick={() => onSort("modified")}
+            align="right"
+          />
+        </span>
+        <span className="hidden md:block" />
       </div>
 
       <div
@@ -3034,7 +3196,7 @@ function SortHeader({
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center gap-1 outline-none hover:text-foreground focus-visible:text-foreground ${
+      className={`flex min-h-11 items-center gap-1 outline-none hover:text-foreground focus-visible:text-foreground md:min-h-0 ${
         align === "right" ? "justify-end" : ""
       } ${active ? "text-foreground" : ""}`}
     >
@@ -3120,6 +3282,7 @@ const ListRow = memo(function ListRow({
   const renaming = ctx.renamingPath === entry.path;
   const p = entryPerms(entry, ctx.perms);
   const drag = moveDragProps(entry, ctx, p.delete, renaming, "row");
+  const touch = useTouchSelect(entry, ctx, ctx.hasSelection);
   return (
     <div
       role="button"
@@ -3136,9 +3299,11 @@ const ListRow = memo(function ListRow({
             : "hover:bg-accent/60"
       }`}
       {...drag}
+      {...touch}
       onFocus={() => ctx.focusEntry(entry.path)}
-      onClick={(e) => ctx.actions.current.select(entry, intentOf(e))}
-      onDoubleClick={() => ctx.actions.current.open(entry)}
+      onDoubleClick={() => {
+        if (!isCoarsePointer()) ctx.actions.current.open(entry);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter") ctx.actions.current.open(entry);
         else if (e.key === " ") {
@@ -3163,6 +3328,13 @@ const ListRow = memo(function ListRow({
 
       <span className="flex min-w-0 flex-col justify-center">
         <span className="flex min-w-0 items-center gap-1.5">
+          {selected && (
+            <CheckIcon
+              weight="bold"
+              aria-hidden
+              className="coarse-only size-4 shrink-0 text-primary"
+            />
+          )}
           {swatch && (
             <span
               className="size-2 shrink-0 rounded-full ring-1 ring-border"
@@ -3205,17 +3377,17 @@ const ListRow = memo(function ListRow({
         )}
       </span>
 
-      <span className="text-right text-xs tabular-nums text-muted-foreground">
+      <span className="hidden text-right text-xs tabular-nums text-muted-foreground md:block">
         {entry.is_dir
           ? childLabel(childCount) || "—"
           : formatSize(entry.size)}
       </span>
 
-      <span className="text-right text-xs text-muted-foreground">
+      <span className="hidden text-right text-xs text-muted-foreground md:block">
         {formatRelativeTime(entry.mod_time) || "—"}
       </span>
 
-      <div className="flex items-center justify-end opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+      <div className="hover-reveal flex items-center justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 md:gap-0">
         {!entry.is_dir && (
           <Button
             variant="ghost"
@@ -3244,6 +3416,18 @@ const ListRow = memo(function ListRow({
             <TrashIcon />
           </Button>
         )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="coarse-only size-9 shrink-0 text-muted-foreground"
+          aria-label={`Actions for ${entry.name}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            openContextMenuAt(e.currentTarget);
+          }}
+        >
+          <DotsThreeIcon weight="bold" />
+        </Button>
       </div>
     </div>
   );
@@ -3403,6 +3587,7 @@ const GridTile = memo(function GridTile({
   const renaming = ctx.renamingPath === entry.path;
   const p = entryPerms(entry, ctx.perms);
   const drag = moveDragProps(entry, ctx, p.delete, renaming);
+  const touch = useTouchSelect(entry, ctx, ctx.hasSelection);
   return (
     <div
       role="button"
@@ -3417,9 +3602,11 @@ const GridTile = memo(function GridTile({
             : "border-transparent hover:border-border hover:bg-accent/60"
         }`}
       {...drag}
+      {...touch}
       onFocus={() => ctx.focusEntry(entry.path)}
-      onClick={(e) => ctx.actions.current.select(entry, intentOf(e))}
-      onDoubleClick={() => ctx.actions.current.open(entry)}
+      onDoubleClick={() => {
+        if (!isCoarsePointer()) ctx.actions.current.open(entry);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter") ctx.actions.current.open(entry);
         else if (e.key === " ") {
@@ -3467,6 +3654,23 @@ const GridTile = memo(function GridTile({
             <LinkIcon className="size-3.5" />
           </span>
         )}
+        {selected && (
+          <span className="coarse-only absolute bottom-1.5 left-1.5 size-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
+            <CheckIcon weight="bold" aria-hidden className="size-3.5" />
+          </span>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="coarse-only absolute bottom-1 right-1 size-9 rounded-full bg-background/85 text-muted-foreground shadow-sm backdrop-blur-sm hover:bg-background"
+          aria-label={`Actions for ${entry.name}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            openContextMenuAt(e.currentTarget);
+          }}
+        >
+          <DotsThreeIcon weight="bold" />
+        </Button>
       </div>
       <div className="min-w-0 px-1">
         {renaming ? (

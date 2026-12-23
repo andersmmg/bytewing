@@ -165,7 +165,7 @@ function AppearanceSection() {
                 onClick={() => void choose(palette)}
                 aria-pressed={selected}
                 title={palette.label}
-                className={`flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm transition-colors ${
+                className={`flex min-h-11 items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm transition-colors md:min-h-0 ${
                   selected
                     ? "border-primary ring-1 ring-primary"
                     : "border-border hover:bg-accent"
@@ -273,7 +273,7 @@ function TwoFactorSection({ initiallyEnabled }: { initiallyEnabled: boolean }) {
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
         <div>
           <h2 className="text-base font-semibold text-foreground">
             Two-factor authentication
@@ -326,7 +326,7 @@ function TwoFactorSection({ initiallyEnabled }: { initiallyEnabled: boolean }) {
           <p className="break-all font-mono text-xs text-muted-foreground">
             {enroll.secret}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
             <Input
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -346,7 +346,7 @@ function TwoFactorSection({ initiallyEnabled }: { initiallyEnabled: boolean }) {
       )}
 
       {disabling && (
-        <div className="flex items-center gap-2 rounded-md border p-3">
+        <div className="flex flex-wrap items-center gap-2 rounded-md border p-3 md:flex-nowrap">
           <Input
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -443,7 +443,7 @@ function PasskeysSection() {
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
         <div>
           <h2 className="text-base font-semibold text-foreground">Passkeys</h2>
           <p className="text-sm text-muted-foreground">
@@ -523,7 +523,7 @@ function PasskeysSection() {
                 </p>
               </div>
               {removing === passkey.id ? (
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 md:flex-nowrap">
                   <Input
                     type="password"
                     autoComplete="current-password"
@@ -618,7 +618,7 @@ function RecoveryCodesSection() {
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
         <div>
           <h2 className="text-base font-semibold text-foreground">
             Recovery codes
@@ -812,7 +812,7 @@ function SessionsSection({ onSignedOut }: { onSignedOut: () => void }) {
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
         <div>
           <h2 className="text-base font-semibold text-foreground">
             Active sessions

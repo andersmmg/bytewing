@@ -131,3 +131,107 @@
     @apply select-text;
   }
 }
+
+.coarse-only {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .coarse-only {
+    display: inline-flex;
+  }
+  [data-slot="button"] {
+    min-height: 2.75rem;
+  }
+  [data-slot="button"][class*="size-"] {
+    min-width: 2.75rem;
+  }
+  [data-slot="dialog-close"] {
+    display: grid;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    place-items: center;
+  }
+  [data-slot="context-menu-item"],
+  [data-slot="context-menu-radio-item"],
+  [data-slot="context-menu-sub-trigger"],
+  [data-slot="dropdown-menu-item"],
+  [data-slot="dropdown-menu-radio-item"],
+  [role="menuitem"],
+  [role="menuitemradio"] {
+    min-height: 2.75rem;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+  select,
+  [data-slot="input"] {
+    min-height: 2.75rem;
+  }
+  .hover-reveal {
+    opacity: 1 !important;
+  }
+  .files-search {
+    height: 2.75rem;
+    min-height: 2.75rem;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 2.25rem;
+    padding-right: 0.75rem;
+  }
+  .files-search:not(:placeholder-shown) {
+    padding-right: 2.75rem;
+  }
+  .files-control {
+    height: 2.75rem;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  .files-icon-control {
+    width: 2.75rem;
+  }
+  .files-options-control {
+    width: auto;
+  }
+  .files-view-toggle {
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    gap: 0.25rem;
+  }
+  .files-view-toggle .files-control {
+    border: 1px solid var(--border);
+  }
+  .sel-action {
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+    padding-left: 0;
+    padding-right: 0;
+    gap: 0;
+  }
+  .sel-action-label {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .sel-action {
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding-left: 0;
+    padding-right: 0;
+    gap: 0;
+  }
+  .sel-action-label {
+    display: none;
+  }
+}
