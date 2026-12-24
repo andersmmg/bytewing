@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/andersmmg/bytewing/compare/v0.12.0...v0.13.0) (2026-12-23)
+
+
+### Features
+
+* much better mobile and touch support ([#10](https://github.com/andersmmg/bytewing/issues/10)) ([2662599](https://github.com/andersmmg/bytewing/commit/26625998e432d9bfe335a52b2db24fb87c63c327))
+
 ## [0.12.0](https://github.com/andersmmg/bytewing/compare/v0.11.1...v0.12.0) (2026-11-04)
 
 
